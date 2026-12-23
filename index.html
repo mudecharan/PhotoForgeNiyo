@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Crop &amp; Compress — 4:6 Portrait, Under 2 MB</title>
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg2: #111830;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #6366f1;
+      --accent2: #8b5cf6;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --err: #dc2626;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(15, 23, 42, .12);
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(180deg, var(--bg), var(--bg2));
+      color: var(--ink);
+      min-height: 100vh
+    }
+
+    a {
+      color: var(--accent)
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 18px 64px
+    }
+
+    header.hero {
+      color: #fff;
+      text-align: center;
+      padding: 28px 12px 8px
+    }
+
+    header.hero .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .25);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: .02em
+    }
+
+    header.hero h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.1
+    }
+
+    header.hero p {
+      margin: 0 auto;
+      max-width: 720px;
+      color: #cbd5e1;
+      font-size: clamp(14px, 2vw, 17px)
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-top: 22px
+    }
+
+    @media(min-width:960px) {
+      .grid {
+        grid-template-columns: 1.15fr .85fr
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 19px
+    }
+
+    .card .sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 14px
+    }
+
+    .drop {
+      border: 2px dashed #c7d2fe;
+      border-radius: 14px;
+      padding: 28px 16px;
+      text-align: center;
+      background: #eef2ff;
+      transition: .15s;
+      cursor: pointer
+    }
+
+    .drop:hover,
+    .drop.drag {
+      border-color: var(--accent);
+      background: #e0e7ff
+    }
+
+    .drop .big {
+      font-size: 40px;
+      line-height: 1
+    }
+
+    .drop p {
+      margin: 8px 0 4px;
+      font-weight: 600
+    }
+
+    .drop small {
+      color: var(--muted)
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 10px 14px;
+      font-weight: 600
+    }
+
+    button:hover {
+      filter: brightness(.97)
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none
+    }
+
+    button.primary:disabled {
+      opacity: .55;
+      cursor: not-allowed
+    }
+
+    button.ghost {
+      background: #f8fafc
+    }
+
+    button.danger {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: var(--err)
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    .canvases {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px
+    }
+
+    @media(min-width:640px) {
+      .canvases {
+        grid-template-columns: 1fr 1fr
+      }
+    }
+
+    figure {
+      margin: 0
+    }
+
+    figcaption {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: center
+    }
+
+    canvas.view {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--line)
+    }
+
+    canvas#cropCanvas {
+      cursor: grab;
+      touch-action: none
+    }
+
+    canvas#cropCanvas:active {
+      cursor: grabbing
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px
+    }
+
+    .stat .k {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .04em
+    }
+
+    .stat .v {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 2px
+    }
+
+    .stat .v.ok {
+      color: var(--ok)
+    }
+
+    label.f {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 14px 0 6px
+    }
+
+    select,
+    input[type=range] {
+      width: 100%
+    }
+
+    input[type=range] {
+      accent-color: var(--accent)
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .progress {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px
+    }
+
+    .progress>div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .25s
+    }
+
+    #status {
+      font-size: 14px;
+      margin-top: 10px;
+      min-height: 20px
+    }
+
+    #status.ok {
+      color: var(--ok)
+    }
+
+    #status.err {
+      color: var(--err)
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0
+    }
+
+    .pill.warn {
+      background: #fffbeb;
+      color: #92400e;
+      border-color: #fde68a
+    }
+
+    .pill.info {
+      background: #eff6ff;
+      color: #1e40af;
+      border-color: #bfdbfe
+    }
+
+    .note {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-top: 14px
+    }
+
+    .note b {
+      color: var(--ink)
+    }
+
+    details {
+      margin-top: 14px
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600
+    }
+
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 13px
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      z-index: 50;
+      max-width: min(92vw, 560px);
+      font-size: 14px
+    }
+
+    footer {
+      color: #94a3b8;
+      text-align: center;
+      font-size: 13px;
+      margin-top: 26px
+    }
+
+    .kbd {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      background: #f1f5f9;
+      border: 1px solid var(--line);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 12px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <header class="hero">
+      <span class="badge"> 100% client-side</span>
+      <h1>Photo Crop &amp; Compress</h1>
+      <p>Upload any photo — JPG, PNG, WebP, GIF, iPhone <b>HEIC</b>, or a <b>PDF</b> — and get a <b>4:6 portrait</b>
+        crop compressed to <b>under 2&nbsp;MB</b>, ready to download. Optional <b>on-device OCR</b> extracts text from
+        the image. Nothing is uploaded to a server.</p>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: upload + preview -->
+      <section class="card" aria-labelledby="step1">
+        <h2 id="step1">1 · Upload a photo</h2>
+        <p class="sub">Drag &amp; drop, or pick a file. HEIC and PDF are decoded in your browser (WebAssembly) — the
+          photo never leaves your device.</p>
+        <div id="drop" class="drop" tabindex="0" role="button" aria-label="Upload a photo">
+          <div class="big">🖼️</div>
+          <p>Drop a photo here, or click to browse</p>
+          <small>JPG · PNG · WebP · GIF · HEIC / HEIF · PDF — up to ~25 MB recommended</small>
+          <input id="fileInput" type="file" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif,.pdf,application/pdf"
+            class="hidden" />
+        </div>
+
+        <div class="row">
+          <button id="sampleBtn" class="ghost" type="button">Try a sample photo</button>
+          <button id="resetBtn" class="danger hidden" type="button">Start over</button>
+        </div>
+
+        <div id="previewArea" class="hidden" style="margin-top:18px">
+          <div class="canvases">
+            <figure>
+              <canvas id="origCanvas" class="view" width="800" height="600"></canvas>
+              <figcaption>Original (orientation auto-corrected)</figcaption>
+            </figure>
+            <figure>
+              <canvas id="cropCanvas" class="view" width="600" height="900"></canvas>
+              <figcaption>4:6 crop — <b>drag to reposition</b> · use Rotate if needed</figcaption>
+            </figure>
+          </div>
+          <div class="row">
+            <button id="rotateBtn" class="ghost" type="button">⟳ Rotate 90°</button>
+            <button id="centerBtn" class="ghost" type="button">⊙ Center crop</button>
+            <button id="ocrBtn" class="ghost" type="button">🔎 Extract text (OCR)</button>
+            <span id="orientPill" class="pill info hidden"></span>
+          </div>
+          <div id="ocrPanel" class="note hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <b>Extracted text (OCR) — processed on-device</b>
+              <span style="display:flex;gap:8px">
+                <button id="ocrCopy" class="ghost" type="button" style="padding:6px 12px;font-size:13px">Copy
+                  text</button>
+                <button id="ocrClose" class="ghost" type="button" style="padding:6px 12px;font-size:13px">Close</button>
+              </span>
+            </div>
+            <pre id="ocrText"
+              style="white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0;max-height:260px;overflow:auto;color:#0f172a"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: settings + output -->
+      <section class="card" aria-labelledby="step2">
+        <h2 id="step2">2 · Crop &amp; compress settings</h2>
+        <p class="sub">The compressor binary-searches JPEG quality to hit the size target with the highest quality that
+          still fits.</p>
+
+        <label class="f" for="targetSize">Max output size</label>
+        <select id="targetSize">
+          <option value="2097152" selected>Under 2 MB (2 MiB) — required spec</option>
+          <option value="1048576">Under 1 MB</option>
+          <option value="524288">Under 512 KB</option>
+          <option value="262144">Under 256 KB</option>
+        </select>
+
+        <label class="f" for="format">Output format</label>
+        <select id="format">
+          <option value="image/jpeg" selected>JPEG — universal, best for photos</option>
+          <option value="image/webp">WebP — ~25–35% smaller, modern browsers</option>
+        </select>
+        <p class="hint">PNG is intentionally not offered: it is lossless and ignores the quality setting, so it cannot
+          reliably hit a size target.</p>
+
+        <label class="f" for="maxDim">Max output dimension (long edge)</label>
+        <select id="maxDim">
+          <option value="2400" selected>2400 px — sharp &amp; fast</option>
+          <option value="1600">1600 px — smaller files</option>
+          <option value="3200">3200 px — maximum detail</option>
+        </select>
+
+        <div class="row" style="margin-top:16px">
+          <button id="processBtn" class="primary" type="button" disabled>✨ Crop &amp; compress</button>
+          <button id="downloadBtn" class="primary hidden" type="button">⬇ Download result</button>
+        </div>
+        <div class="progress" aria-hidden="true">
+          <div id="bar"></div>
+        </div>
+        <p id="status" role="status" aria-live="polite">Waiting for a photo…</p>
+
+        <div class="stats" id="stats" aria-label="File statistics">
+          <div class="stat">
+            <div class="k">Original</div>
+            <div class="v" id="stOrig">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Original size</div>
+            <div class="v" id="stOrigSize">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Output</div>
+            <div class="v" id="stOut">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Output size</div>
+            <div class="v ok" id="stOutSize">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">JPEG quality used</div>
+            <div class="v" id="stQ">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Processing time</div>
+            <div class="v" id="stTime">—</div>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>Privacy:</b> decoding, cropping and compression all run locally with the Canvas API + WebAssembly. Open
+          DevTools → Network: after the page loads, zero bytes of your photo are sent anywhere. EXIF (including GPS) is
+          stripped on export.
+        </div>
+
+        <details>
+          <summary>How a 10 MB sideways HEIC is handled</summary>
+          <ol style="font-size:14px;color:#334155;line-height:1.6">
+            <li><b>Detect</b> HEIC by magic bytes (<code>ftyp</code> brand), not just extension — iOS sometimes reports
+              an empty MIME type.</li>
+            <li><b>Lazily load</b> the <code>heic2any</code> WebAssembly decoder (only when a HEIC is actually picked).
+            </li>
+            <li><b>Decode</b> HEIC → JPEG blob in-browser, then
+              <code>createImageBitmap(..., { imageOrientation: "from-image" })</code> bakes the EXIF rotation into the
+              pixels — sideways becomes upright.
+            </li>
+            <li><b>Crop</b> the largest centered 4:6 (2:3) rectangle; user can drag to reposition.</li>
+            <li><b>Compress</b> via binary search on quality (probe the floor first); if even the floor is too big,
+              downscale and retry.</li>
+            <li><b>Download</b> the resulting Blob. Object URLs are revoked and bitmaps closed to free memory.</li>
+          </ol>
+        </details>
+      </section>
+    </div>
+
+    <footer>
+      · Vanilla HTML/CSS/JS + Canvas API · heic2any (WASM) · pdf.js · Tesseract.js
+      OCR — all free &amp; on-device
+    </footer>
+  </div>
+  <div id="toast" class="toast hidden" role="alert"></div>
+
+  <script>
+    "use strict";
+    /* ============================================================
+       Photo Crop & Compress — client-side pipeline
+       Upload -> (HEIC decode) -> EXIF-orient -> 4:6 crop -> compress -> download
+       ============================================================ */
+    const $ = (id) => document.getElementById(id);
+    const dropEl = $("drop"), fileInput = $("fileInput"), origCanvas = $("origCanvas"), cropCanvas = $("cropCanvas");
+    const processBtn = $("processBtn"), downloadBtn = $("downloadBtn"), statusEl = $("status"), barEl = $("bar");
+    const TARGET_RATIO = 4 / 6; // 2:3 portrait
+
+    const state = {
+      file: null, bitmap: null, objectUrl: null,
+      crop: null, // {x,y,w,h} in bitmap pixels
+      outputBlob: null, outputName: "photo-4x6.jpg",
+      busy: false,
+    };
+
+    /* ---------- helpers ---------- */
+    function fmtBytes(n) {
+      if (n == null || isNaN(n)) return "—";
+      if (n < 1024) return n + " B";
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+      return (n / (1024 * 1024)).toFixed(2) + " MB";
+    }
+    function setStatus(msg, kind) {
+      statusEl.textContent = msg;
+      statusEl.className = kind || "";
+    }
+    function setProgress(p) { barEl.style.width = Math.round(p * 100) + "%"; }
+    let toastTimer = null;
+    function toast(msg) {
+      const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 4200);
+    }
+    function encodeCanvas(canvas, type, quality) {
+      if (canvas.convertToBlob) return canvas.convertToBlob({ type, quality });
+      return new Promise((res) => canvas.toBlob(res, type, quality));
+    }
+
+    /* ---------- HEIC detection (magic bytes, not just extension) ---------- */
+    async function isHeic(file) {
+      if (/\.heic$/i.test(file.name) || /\.heif$/i.test(file.name)) return true;
+      if (file.type === "image/heic" || file.type === "image/heif") return true;
+      try {
+        const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+        const box = String.fromCharCode(...head.slice(4, 8));
+        const brand = String.fromCharCode(...head.slice(8, 12));
+        return box === "ftyp" && /^(heic|heix|hevc|mif1|msf1)$/.test(brand);
+      } catch { return false; }
+    }
+
+    /* ---------- PDF detection (magic bytes: %PDF-) ---------- */
+    async function isPdf(file) {
+      if (/\.pdf$/i.test(file.name)) return true;
+      if (file.type === "application/pdf") return true;
+      try {
+        const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+        return String.fromCharCode(...head) === "%PDF-";
+      } catch { return false; }
+    }
+
+    /* ---------- lazy-load pdf.js (Mozilla) and render page 1 to a canvas ---------- */
+    let pdfjsPromise = null;
+    function loadPdfjs() {
+      if (pdfjsPromise) return pdfjsPromise;
+      pdfjsPromise = (async () => {
+        const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+        return pdfjs;
+      })();
+      return pdfjsPromise;
+    }
+    async function renderPdfFirstPage(file) {
+      const pdfjs = await loadPdfjs();
+      setStatus("Detected PDF — rendering page 1 in your browser…");
+      const data = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjs.getDocument({ data }).promise;
+      try {
+        const page = await pdf.getPage(1);
+        // PDF user-space is 1/72 inch: scale so the long edge lands at ~2400 px (memory-safe)
+        const base = page.getViewport({ scale: 1 });
+        const scale = Math.min(4, 2400 / Math.max(base.width, base.height));
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff"; // PDFs may have transparent pages — JPEG has no alpha
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        return await createImageBitmap(canvas);
+      } finally { await pdf.destroy(); }
+    }
+
+    /* ---------- lazy-load heic2any (WASM decoder) ---------- */
+    let heic2anyPromise = null;
+    function loadHeic2any() {
+      if (heic2anyPromise) return heic2anyPromise;
+      heic2anyPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
+        s.onload = () => (window.heic2any ? resolve(window.heic2any) : reject(new Error("heic2any failed to load")));
+        s.onerror = () => reject(new Error("Could not load the HEIC decoder. Check your connection and try again."));
+        document.head.appendChild(s);
+      });
+      return heic2anyPromise;
+    }
+
+    /* ---------- minimal EXIF orientation reader (JPEG APP1, tag 0x0112) ---------- */
+    async function readExifOrientation(file) {
+      try {
+        const buf = await file.slice(0, 65536).arrayBuffer();
+        const dv = new DataView(buf);
+        if (dv.getUint16(0) !== 0xFFD8) return null; // not JPEG
+        let off = 2;
+        while (off < buf.byteLength - 4) {
+          if (dv.getUint8(off) !== 0xFF) break;
+          const marker = dv.getUint8(off + 1);
+          const len = dv.getUint16(off + 2);
+          if (marker === 0xE1) { // APP1
+            const tiff = off + 4;
+            const endian = dv.getUint16(tiff) === 0x4949 ? "little" : "big"; // II vs MM
+            const ifd = tiff + dv.getUint32(tiff + 4, endian === "little");
+            const count = dv.getUint16(ifd, endian === "little");
+            for (let i = 0; i < count; i++) {
+              const e = ifd + 2 + i * 12;
+              if (dv.getUint16(e, endian === "little") === 0x0112) {
+                return dv.getUint16(e + 8, endian === "little");
+              }
+            }
+            return null;
+          }
+          if (marker === 0xDA) break; // SOS — stop scanning
+          off += 2 + len;
+        }
+      } catch { /* best-effort only */ }
+      return null;
+    }
+    const ORIENT_LABEL = { 1: "upright", 2: "mirrored", 3: "rotated 180°", 4: "flipped", 5: "transposed", 6: "sideways → rotated 90° CW", 7: "transverse", 8: "sideways → rotated 270° CW" };
+
+    /* ---------- decode any supported file to an oriented bitmap ---------- */
+    async function decodeToBitmap(file) {
+      // PDF path: render page 1 via pdf.js (Mozilla) — in-browser, no upload
+      if (await isPdf(file)) return renderPdfFirstPage(file);
+      const heic = await isHeic(file);
+      let source = file;
+      if (heic) {
+        setStatus("Detected HEIC — decoding in your browser (WebAssembly)…");
+        const heic2any = await loadHeic2any();
+        const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.9 });
+        source = Array.isArray(out) ? out[0] : out; // multi-image HEIC containers return an array
+      }
+      // createImageBitmap applies EXIF orientation by default ("from-image") — this is what fixes sideways photos.
+      try {
+        return await createImageBitmap(source, { imageOrientation: "from-image" });
+      } catch {
+        // Fallback: Image element (also orientation-aware in modern browsers)
+        const url = URL.createObjectURL(source);
+        try {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0);
+          return await createImageBitmap(c);
+        } finally { URL.revokeObjectURL(url); }
+      }
+    }
+
+    /* ---------- 4:6 crop geometry ---------- */
+    function computeCrop(bmp) {
+      const W = bmp.width, H = bmp.height;
+      let w, h;
+      if (W / H > TARGET_RATIO) { h = H; w = Math.round(H * TARGET_RATIO); }
+      else { w = W; h = Math.round(W / TARGET_RATIO); }
+      return { x: Math.round((W - w) / 2), y: Math.round((H - h) / 2), w, h };
+    }
+    function clampCrop() {
+      const b = state.bitmap, c = state.crop;
+      c.x = Math.max(0, Math.min(b.width - c.w, c.x));
+      c.y = Math.max(0, Math.min(b.height - c.h, c.y));
+    }
+
+    /* ---------- rendering ---------- */
+    function fitCanvas(canvas, w, h, maxW) {
+      const s = Math.min(1, maxW / w);
+      canvas.width = Math.round(w * s); canvas.height = Math.round(h * s);
+      return s;
+    }
+    function renderOriginal() {
+      const b = state.bitmap;
+      const s = fitCanvas(origCanvas, b.width, b.height, 800);
+      const ctx = origCanvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, origCanvas.width, origCanvas.height);
+      ctx.drawImage(b, 0, 0, origCanvas.width, origCanvas.height);
+      return s;
+    }
+    function renderCrop() {
+      const b = state.bitmap, c = state.crop;
+      // Preview canvas is exactly 4:6
+      cropCanvas.width = 600; cropCanvas.height = 900;
+      const ctx = cropCanvas.getContext("2d");
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, 600, 900);
+      ctx.drawImage(b, c.x, c.y, c.w, c.h, 0, 0, 600, 900);
+      // rule-of-thirds guides
+      ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1;
+      for (const gx of [200, 400]) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 900); ctx.stroke(); }
+      for (const gy of [300, 600]) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(600, gy); ctx.stroke(); }
+    }
+
+    /* drag-to-pan on the crop preview */
+    (function () {
+      let dragging = false, last = null;
+      function pos(e) { const r = cropCanvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (cropCanvas.width / r.width), y: (e.clientY - r.top) * (cropCanvas.height / r.height) }; }
+      cropCanvas.addEventListener("pointerdown", (e) => { if (!state.bitmap) return; dragging = true; last = pos(e); cropCanvas.setPointerCapture(e.pointerId); });
+      cropCanvas.addEventListener("pointermove", (e) => {
+        if (!dragging || !state.bitmap) return;
+        const p = pos(e);
+        state.crop.x -= (p.x - last.x) * (state.crop.w / 600);
+        state.crop.y -= (p.y - last.y) * (state.crop.h / 900);
+        clampCrop(); renderCrop(); last = p;
+      });
+      cropCanvas.addEventListener("pointerup", () => { dragging = false; });
+    })();
+
+    /* ---------- compression: probe floor, then binary search quality ---------- */
+    async function compressToTarget(canvas, targetBytes, type) {
+      const encodeAt = (q) => encodeCanvas(canvas, type, q / 100);
+      const floorBlob = await encodeAt(50); // probe: can ANY quality fit?
+      if (floorBlob.size > targetBytes) return { fits: false, floorBytes: floorBlob.size };
+      let lo = 51, hi = 99, best = { q: 50, blob: floorBlob };
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const blob = await encodeAt(mid);
+        if (blob.size <= targetBytes) { best = { q: mid, blob }; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      return { fits: true, ...best };
+    }
+    async function processImage() {
+      if (!state.bitmap || state.busy) return;
+      state.busy = true; processBtn.disabled = true; downloadBtn.classList.add("hidden");
+      const t0 = performance.now();
+      const targetBytes = Number($("targetSize").value);
+      const type = $("format").value;
+      const maxDim = Number($("maxDim").value);
+      const aim = Math.floor(targetBytes * 0.98); // headroom: some forms count KB as 1000
+      const ext = type === "image/webp" ? "webp" : "jpg";
+      try {
+        setProgress(0.15); setStatus("Cropping to 4:6 portrait…");
+        const c = state.crop;
+        // Build the cropped canvas, capped at maxDim on the long edge
+        let scale = Math.min(1, maxDim / Math.max(c.w, c.h));
+        let outW = Math.round(c.w * scale), outH = Math.round(c.h * scale);
+        let result = null, attempts = 0;
+        while (attempts < 6) {
+          attempts++;
+          const canvas = document.createElement("canvas");
+          canvas.width = outW; canvas.height = outH;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, outW, outH); // JPEG has no alpha — avoid black backgrounds
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(state.bitmap, c.x, c.y, c.w, c.h, 0, 0, outW, outH);
+          setProgress(0.3 + attempts * 0.1);
+          setStatus(`Compressing — searching for the best quality under ${fmtBytes(targetBytes)}… (attempt ${attempts})`);
+          result = await compressToTarget(canvas, aim, type);
+          if (result.fits) break;
+          // Even the quality floor is too big → shrink dimensions and retry
+          const shrink = Math.sqrt(aim / result.floorBytes) * 0.97;
+          outW = Math.max(64, Math.round(outW * shrink)); outH = Math.max(64, Math.round(outH * shrink));
+        }
+        if (!result || !result.fits) throw new Error("Could not fit the image under the target size. Try a larger size limit or a smaller max dimension.");
+        state.outputBlob = result.blob;
+        state.outputName = `photo-4x6-${outW}x${outH}.${ext}`;
+        const secs = ((performance.now() - t0) / 1000).toFixed(2);
+        $("stOut").textContent = `${outW} × ${outH} px`;
+        $("stOutSize").textContent = fmtBytes(result.blob.size);
+        $("stQ").textContent = result.q + "%";
+        $("stTime").textContent = secs + " s";
+        setProgress(1);
+        setStatus(`Done — ${fmtBytes(result.blob.size)} at ${result.q}% quality. Ready to download.`, "ok");
+        downloadBtn.classList.remove("hidden");
+        downloadBtn.focus();
+      } catch (err) {
+        console.error(err);
+        setStatus("Error: " + err.message, "err");
+        toast(err.message);
+      } finally {
+        state.busy = false; processBtn.disabled = false;
+      }
+    }
+
+    /* ---------- OCR: Tesseract.js (WASM) — free, on-device text extraction ---------- */
+    let tesseractPromise = null, ocrWorker = null;
+    function loadTesseract() {
+      if (tesseractPromise) return tesseractPromise;
+      tesseractPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error("OCR engine failed to load.")));
+        s.onerror = () => reject(new Error("Could not load the OCR engine. Check your connection and try again."));
+        document.head.appendChild(s);
+      });
+      return tesseractPromise;
+    }
+    async function extractText() {
+      if (!state.bitmap || state.busy) return;
+      state.busy = true; $("ocrBtn").disabled = true;
+      try {
+        const T = await loadTesseract();
+        if (!ocrWorker) {
+          setStatus("Loading OCR engine (first run downloads the language model, ~10 MB)…");
+          ocrWorker = await T.createWorker("eng", 1, {
+            logger: (m) => {
+              if (m.status === "recognizing text") {
+                setProgress(m.progress);
+                setStatus(`OCR — recognizing text… ${Math.round(m.progress * 100)}%`);
+              } else if (m.status) {
+                setStatus(`OCR — ${m.status}…`);
+              }
+            },
+          });
+        }
+        // Feed a capped, white-backed canvas of the full oriented image to the engine
+        const b = state.bitmap;
+        const s = Math.min(1, 2400 / Math.max(b.width, b.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(b.width * s); c.height = Math.round(b.height * s);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(b, 0, 0, c.width, c.height);
+        setStatus("OCR — recognizing text…");
+        setProgress(0.3);
+        const { data } = await ocrWorker.recognize(c);
+        const text = (data.text || "").trim();
+        $("ocrText").textContent = text || "(no text found — the photo may be too blurry or low-contrast)";
+        $("ocrPanel").classList.remove("hidden");
+        setProgress(1);
+        setStatus(text ? `OCR done — ${text.split(/\s+/).length} words extracted on-device.` : "OCR done — no readable text found.", text ? "ok" : "");
+      } catch (err) {
+        console.error(err);
+        setStatus("OCR error: " + err.message, "err");
+        toast(err.message);
+      } finally {
+        state.busy = false; $("ocrBtn").disabled = false;
+        setTimeout(() => setProgress(0), 1200);
+      }
+    }
+
+    /* ---------- file handling ---------- */
+    async function handleFile(file) {
+      if (!file) return;
+      if (file.size > 50 * 1024 * 1024) { toast("That file is over 50 MB. Please choose a smaller photo."); return; }
+      cleanup();
+      state.file = file;
+      $("ocrPanel").classList.add("hidden");
+      setStatus("Reading photo…"); setProgress(0.05);
+      try {
+        const orient = await readExifOrientation(file);
+        state.bitmap = await decodeToBitmap(file);
+        state.crop = computeCrop(state.bitmap);
+        $("previewArea").classList.remove("hidden");
+        $("resetBtn").classList.remove("hidden");
+        renderOriginal(); renderCrop();
+        $("stOrig").textContent = `${state.bitmap.width} × ${state.bitmap.height} px`;
+        $("stOrigSize").textContent = fmtBytes(file.size);
+        $("stOut").textContent = "—"; $("stOutSize").textContent = "—"; $("stQ").textContent = "—"; $("stTime").textContent = "—";
+        const pill = $("orientPill");
+        if (orient && orient !== 1) {
+          pill.textContent = `EXIF orientation ${orient} (${ORIENT_LABEL[orient] || ""}) — auto-corrected`;
+          pill.className = "pill warn";
+        } else if (orient === 1) {
+          pill.textContent = "EXIF orientation: upright"; pill.className = "pill";
+        } else {
+          pill.textContent = "Orientation auto-corrected on decode"; pill.className = "pill info";
+        }
+        processBtn.disabled = false;
+        setProgress(0.2);
+        setStatus(`Loaded ${file.name} (${fmtBytes(file.size)}). Drag the crop to reposition, then compress.`, "ok");
+      } catch (err) {
+        console.error(err);
+        setStatus("Could not read that file: " + err.message, "err");
+        toast("Could not read that file. Try a JPG, PNG, WebP or HEIC photo.");
+      }
+    }
+    function cleanup() {
+      if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+      if (state.bitmap && state.bitmap.close) state.bitmap.close();
+      state.bitmap = null; state.crop = null; state.outputBlob = null; state.file = null;
+      downloadBtn.classList.add("hidden");
+    }
+
+    /* ---------- events ---------- */
+    dropEl.addEventListener("click", () => fileInput.click());
+    dropEl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+    fileInput.addEventListener("change", () => handleFile(fileInput.files[0]));
+    ["dragenter", "dragover"].forEach(ev => dropEl.addEventListener(ev, (e) => { e.preventDefault(); dropEl.classList.add("drag"); }));
+    ["dragleave", "drop"].forEach(ev => dropEl.addEventListener(ev, (e) => { e.preventDefault(); dropEl.classList.remove("drag"); }));
+    dropEl.addEventListener("drop", (e) => handleFile(e.dataTransfer.files[0]));
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => e.preventDefault());
+    processBtn.addEventListener("click", processImage);
+    downloadBtn.addEventListener("click", () => {
+      if (!state.outputBlob) return;
+      const url = URL.createObjectURL(state.outputBlob);
+      const a = document.createElement("a");
+      a.href = url; a.download = state.outputName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
+    $("rotateBtn").addEventListener("click", async () => {
+      if (!state.bitmap) return;
+      const b = state.bitmap;
+      const c = document.createElement("canvas");
+      c.width = b.height; c.height = b.width;
+      const ctx = c.getContext("2d");
+      ctx.translate(c.width / 2, c.height / 2); ctx.rotate(Math.PI / 2);
+      ctx.drawImage(b, -b.width / 2, -b.height / 2);
+      const nb = await createImageBitmap(c);
+      if (b.close) b.close();
+      state.bitmap = nb; state.crop = computeCrop(nb);
+      renderOriginal(); renderCrop();
+      $("stOrig").textContent = `${nb.width} × ${nb.height} px`;
+      setStatus("Rotated 90°. Crop reset to center.");
+    });
+    $("centerBtn").addEventListener("click", () => { if (state.bitmap) { state.crop = computeCrop(state.bitmap); renderCrop(); } });
+    $("ocrBtn").addEventListener("click", extractText);
+    $("ocrClose").addEventListener("click", () => $("ocrPanel").classList.add("hidden"));
+    $("ocrCopy").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("ocrText").textContent); toast("OCR text copied to clipboard."); }
+      catch { toast("Could not copy — select the text manually."); }
+    });
+    $("resetBtn").addEventListener("click", () => {
+      cleanup(); fileInput.value = "";
+      $("previewArea").classList.add("hidden"); $("resetBtn").classList.add("hidden");
+      processBtn.disabled = true; setProgress(0); setStatus("Waiting for a photo…");
+      $("stOrig").textContent = "—"; $("stOrigSize").textContent = "—"; $("stOut").textContent = "—";
+      $("stOutSize").textContent = "—"; $("stQ").textContent = "—"; $("stTime").textContent = "—";
+    });
+
+    /* sample photo generator (so reviewers can test without uploading) */
+    $("sampleBtn").addEventListener("click", async () => {
+      const c = document.createElement("canvas"); c.width = 2400; c.height = 1800;
+      const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 0, 1800);
+      g.addColorStop(0, "#38bdf8"); g.addColorStop(.55, "#fde68a"); g.addColorStop(1, "#f97316");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 2400, 1800);
+      ctx.fillStyle = "#fff7ed";
+      ctx.beginPath(); ctx.arc(1800, 420, 150, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1e3a5f";
+      ctx.beginPath(); ctx.moveTo(0, 1800); ctx.lineTo(600, 1050); ctx.lineTo(1150, 1800); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(750, 1800); ctx.lineTo(1450, 950); ctx.lineTo(2100, 1800); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.font = "700 90px system-ui, sans-serif";
+      ctx.fillText("Sample landscape photo", 80, 1700);
+      ctx.font = "500 52px system-ui, sans-serif";
+      ctx.fillText("Upload your own — try a sideways HEIC!", 80, 1770);
+      const blob = await encodeCanvas(c, "image/jpeg", 0.92);
+      handleFile(new File([blob], "sample-landscape.jpg", { type: "image/jpeg" }));
+    });
+  </script>
+</body>
+
+</html>
